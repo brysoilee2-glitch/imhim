@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Neural Interface</title>
+    <style>
+        body { background: #050505; color: #0ff; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; font-family: 'Courier New', monospace; overflow: hidden; }
+        .face { display: flex; gap: 80px; }
+        .eye { width: 100px; height: 100px; background: radial-gradient(circle, #0ff 30%, transparent 70%); border-radius: 50%; box-shadow: 0 0 40px #0ff; transition: transform 0.05s linear; }
+        #status { margin-top: 30px; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; }
+        #btn { padding: 15px 30px; border: 2px solid #0ff; background: transparent; color: #0ff; cursor: pointer; border-radius: 5px; margin-top: 50px; font-weight: bold; transition: 0.3s; }
+        #btn:hover { background: #0ff; color: #000; box-shadow: 0 0 20px #0ff; }
+    </style>
+</head>
+<body>
+    <div class="face">
+        <div class="eye" id="l"></div>
+        <div class="eye" id="r"></div>
+    </div>
+    <div id="status">Neural Link: Offline</div>
+    <button id="btn">INITIALIZE VOICE LINK</button>
+
+    <script>
+        const btn = document.getElementById('btn');
+        const status = document.getElementById('status');
+        const eyes = [document.getElementById('l'), document.getElementById('r')];
+
+        btn.onclick = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const analyser = ctx.createAnalyser();
+                const source = ctx.createMediaStreamSource(stream);
+                source.connect(analyser);
+                analyser.fftSize = 256;
+                const data = new Uint8Array(analyser.frequencyBinCount);
+                
+                btn.style.display = 'none';
+                status.innerText = "Listening...";
+
+                function animate() {
+                    analyser.getByteFrequencyData(data);
+                    const volume = data.reduce((a, b) => a + b) / data.length;
+                    
+                    // Eyes react to voice volume
+                    const scale = 1 + (volume / 40); 
+                    eyes.forEach(e => e.style.transform = `scale(${scale})`);
+                    
+                    requestAnimationFrame(animate);
+                }
+                animate();
+            } catch (err) {
+                status.innerText = "Error: Access Denied";
+                console.error(err);
+            }
+        };
+    </script>
+</body>
+</html>
